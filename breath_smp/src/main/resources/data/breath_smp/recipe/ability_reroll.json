@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["DGD", "GNG", "DGD"],
+  "key": {
+    "D": "minecraft:diamond_block",
+    "G": "minecraft:gold_block",
+    "N": "minecraft:netherite_ingot"
+  },
+  "result": {
+    "id": "minecraft:disc_fragment_5",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": { "breath_smp_reroll": 1 },
+      "minecraft:item_name": { "text": "Ability Reroll", "color": "light_purple" },
+      "minecraft:enchantment_glint_override": true
+    }
+  }
+}

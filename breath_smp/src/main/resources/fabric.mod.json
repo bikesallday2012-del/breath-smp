@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "breath_smp",
+  "version": "2.0.0",
+  "name": "BREATH SMP",
+  "description": "Server-side SMP abilities. Players do not need to install it.",
+  "environment": "server",
+  "entrypoints": { "main": ["gg.breathsmp.BreathSmp"] },
+  "depends": {
+    "fabricloader": ">=0.17.3",
+    "fabric-api": "*",
+    "minecraft": "1.21.11",
+    "java": ">=21"
+  }
+}
