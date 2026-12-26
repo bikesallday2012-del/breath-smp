@@ -99,6 +99,32 @@ public enum Ability {
         return name().charAt(0) + name().substring(1).toLowerCase(Locale.ROOT);
     }
 
+    /** Icon shown above the hotbar. All are in Minecraft's default font. */
+    public String symbol() {
+        return switch (this) {
+            case SPEEDSTER -> "\u00BB";
+            case DASH -> "\u27A4";
+            case JUMPER -> "\u25B2";
+            case FEATHER -> "\u2740";
+            case GRAPPLER -> "\u2693";
+            case DOLPHIN -> "\u2248";
+            case STRENGTH -> "\u2694";
+            case BERSERKER -> "\u2620";
+            case VAMPIRE -> "\u2666";
+            case THUNDER -> "\u26A1";
+            case FROST -> "\u2744";
+            case INFERNO -> "\u2600";
+            case GUARDIAN -> "\u26E8";
+            case PHANTOM -> "\u25CC";
+            case SHADOW -> "\u263D";
+            case GRAVITY -> "\u25CE";
+            case SHOCKWAVE -> "\u2739";
+            case VENOM -> "\u2623";
+            case PHOENIX -> "\u2764";
+            case TRACKER -> "\u25C9";
+        };
+    }
+
     public static Ability byName(String name) {
         for (Ability ability : values()) {
             if (ability.name().equalsIgnoreCase(name)) return ability;

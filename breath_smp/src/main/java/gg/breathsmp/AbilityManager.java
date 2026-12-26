@@ -32,6 +32,7 @@ final class AbilityManager {
     final Map<UUID, Integer> venomHits = new HashMap<>();
     private final Map<UUID, Long> combatUntil = new HashMap<>();
     private final Map<UUID, Long> lastUse = new HashMap<>();
+    private final Map<UUID, Long> messageUntil = new HashMap<>();
     private final List<Task> tasks = new ArrayList<>();
     private long tick;
 
@@ -47,6 +48,7 @@ final class AbilityManager {
         venomHits.clear();
         combatUntil.clear();
         lastUse.clear();
+        messageUntil.clear();
         tick = 0;
     }
 
@@ -116,12 +118,25 @@ final class AbilityManager {
         for (Ability.Effect effect : ability.passives) {
             apply(player, effect.type(), StatusEffectInstance.INFINITE, effect.amplifier());
         }
+        removeStaleEffects(player, ability);
         float health = player.getHealth() / player.getMaxHealth();
         if (ability == Ability.BERSERKER) {
             conditional(player, StatusEffects.STRENGTH, health < 0.5f);
         } else if (ability == Ability.PHOENIX) {
             conditional(player, StatusEffects.REGENERATION, health < 0.4f);
         }
+    }
+
+    /** Removes permanent effects left over from a previous ability. */
+    private void removeStaleEffects(ServerPlayerEntity player, Ability ability) {
+        List<RegistryEntry<StatusEffect>> allowed = new ArrayList<>();
+        ability.passives.forEach(effect -> allowed.add(effect.type()));
+        if (ability == Ability.BERSERKER) allowed.add(StatusEffects.STRENGTH);
+        if (ability == Ability.PHOENIX) allowed.add(StatusEffects.REGENERATION);
+        List<StatusEffectInstance> stale = player.getStatusEffects().stream()
+                .filter(effect -> effect.isInfinite() && !allowed.contains(effect.getEffectType()))
+                .toList();
+        stale.forEach(effect -> player.removeStatusEffect(effect.getEffectType()));
     }
 
     private void conditional(ServerPlayerEntity player, RegistryEntry<StatusEffect> type, boolean wanted) {
@@ -143,20 +158,22 @@ final class AbilityManager {
         due.forEach(t -> t.action().run());
 
         if (tick % 20 == 0) {
-            long now = System.currentTimeMillis();
             for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
                 refreshPassives(player);
-                DataStore.Entry entry = data.get(player.getUuid());
-                Ability ability = abilityOf(player);
-                if (ability != null && entry.cooldownUntil > now - 1000) {
-                    long left = (entry.cooldownUntil - now + 999) / 1000;
-                    actionBar(player, left > 0
-                            ? ability.displayName() + ": " + left + "s"
-                            : ability.displayName() + " is ready", left > 0 ? Formatting.GRAY : Formatting.GREEN);
-                }
+                showHud(player);
             }
         }
         if (tick % 600 == 0) data.save();
+    }
+
+    /** Symbol, ability name and cooldown above the hotbar, resent every second. */
+    private void showHud(ServerPlayerEntity player) {
+        Ability ability = abilityOf(player);
+        if (ability == null || messageUntil.getOrDefault(player.getUuid(), 0L) > tick) return;
+        long millis = data.get(player.getUuid()).cooldownUntil - System.currentTimeMillis();
+        String state = millis > 0 ? (millis + 999) / 1000 + "s" : "READY";
+        player.sendMessage(Text.literal(ability.symbol() + " " + ability.displayName() + " | " + state)
+                .formatted(millis > 0 ? Formatting.GRAY : Formatting.GREEN), true);
     }
 
     /** Returns true if the ability fired. */
@@ -240,7 +257,9 @@ final class AbilityManager {
         player.sendMessage(Text.literal("[BREATH] " + message).formatted(Formatting.AQUA), false);
     }
 
-    private static void actionBar(ServerPlayerEntity player, String message, Formatting color) {
+    /** A short message that the HUD does not overwrite for 2 seconds. */
+    private void actionBar(ServerPlayerEntity player, String message, Formatting color) {
+        messageUntil.put(player.getUuid(), tick + 40);
         player.sendMessage(Text.literal(message).formatted(color), true);
     }
 }
