@@ -44,7 +44,7 @@ public enum Ability {
     FROST(55, "Icy area that slows enemies",
             List.of(p(StatusEffects.RESISTANCE, 0)),
             Actions::frost),
-    INFERNO(55, "Burst of fire around you",
+    INFERNO(55, "Fire burst: true damage that water cannot stop",
             List.of(p(StatusEffects.FIRE_RESISTANCE, 0)),
             Actions::inferno),
     GUARDIAN(70, "Absorption IV and Resistance II for 8s",

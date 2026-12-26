@@ -157,6 +157,10 @@ final class AbilityManager {
         tasks.removeAll(due);
         due.forEach(t -> t.action().run());
 
+        if (tick % 2 == 0) {
+            server.getPlayerManager().getPlayerList().forEach(PotionStacking::update);
+        }
+
         if (tick % 20 == 0) {
             for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
                 refreshPassives(player);
@@ -195,6 +199,7 @@ final class AbilityManager {
             return false;
         }
         entry.cooldownUntil = now + ability.cooldownSeconds * 1000L;
+        Visuals.play(this, player, ability);
         data.markDirty();
         actionBar(player, ability.displayName() + " activated! Cooldown " + ability.cooldownSeconds + "s",
                 Formatting.GOLD);

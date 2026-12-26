@@ -22,7 +22,12 @@ import org.slf4j.LoggerFactory;
 public final class BreathSmp implements ModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger("breath_smp");
 
-    private final AbilityManager manager = new AbilityManager();
+    private static final AbilityManager manager = new AbilityManager();
+
+    /** Used by the swap-hands mixin. */
+    public static void activate(ServerPlayerEntity player) {
+        manager.activate(player);
+    }
 
     @Override
     public void onInitialize() {

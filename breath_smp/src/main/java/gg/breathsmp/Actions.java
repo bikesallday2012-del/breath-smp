@@ -5,6 +5,7 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnReason;
+import net.minecraft.entity.damage.DamageType;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -13,8 +14,11 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
@@ -26,6 +30,9 @@ import java.util.List;
 /** Active abilities that need custom logic. */
 final class Actions {
     private static final double TARGET_RANGE = 24;
+
+    private static final RegistryKey<DamageType> TRUE_FIRE =
+            RegistryKey.of(RegistryKeys.DAMAGE_TYPE, Identifier.of("breath_smp", "true_fire"));
 
     private Actions() {}
 
@@ -160,11 +167,34 @@ final class Actions {
         world.spawnParticles(ParticleTypes.FLAME, self.getX(), self.getY() + 1, self.getZ(),
                 150, 3.0, 0.8, 3.0, 0.05);
         for (LivingEntity enemy : enemiesAround(self, new Vec3d(self.getX(), self.getY(), self.getZ()), 6)) {
-            hurt(self, enemy, 6.0f);
-            enemy.setOnFireFor(6.0f);
+            burn(manager, self, enemy);
         }
         manager.buff(self, 5, new Ability.Effect(StatusEffects.SPEED, 1));
         return true;
+    }
+
+    /**
+     * True damage: 4 (2 hearts) at once, then 1 (half a heart) each second for 6 seconds.
+     * Water cannot stop it, because the damage does not depend on the target being on fire.
+     */
+    private static void burn(AbilityManager manager, ServerPlayerEntity self, LivingEntity enemy) {
+        ServerWorld world = world(self);
+        trueDamage(self, enemy, 4.0f);
+        for (int tick = 0; tick <= 120; tick += 5) {
+            int now = tick;
+            manager.later(now, () -> {
+                if (!enemy.isAlive() || enemy.getEntityWorld() != world) return;
+                enemy.setFireTicks(30);
+                world.spawnParticles(ParticleTypes.FLAME, enemy.getX(), enemy.getY() + 1, enemy.getZ(),
+                        8, 0.3, 0.6, 0.3, 0.01);
+                if (now > 0 && now % 20 == 0) trueDamage(self, enemy, 1.0f);
+            });
+        }
+    }
+
+    private static void trueDamage(ServerPlayerEntity self, LivingEntity enemy, float amount) {
+        ServerWorld world = world(self);
+        enemy.damage(world, world.getDamageSources().create(TRUE_FIRE, self), amount);
     }
 
     static boolean shadow(AbilityManager manager, ServerPlayerEntity self) {
